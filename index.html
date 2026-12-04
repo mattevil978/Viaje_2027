@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rastreador de precios · Viaje multidestino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1530;
+    --panel: #13204a;
+    --panel-2: #192859;
+    --line: #2a3a70;
+    --text: #ffffff;
+    --muted: #a9b4d6;
+    --violet: #c4b5fd;
+    --violet-strong: #8b7cf6;
+    --green-bg: rgba(52, 211, 153, .18);
+    --green: #6ee7b7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 56px; }
+  h1 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0 0 4px; font-weight: 800; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+
+  .summary {
+    background: linear-gradient(135deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 18px; padding: 22px;
+    display: grid; gap: 20px; grid-template-columns: 1fr;
+  }
+  @media (min-width: 800px) { .summary { grid-template-columns: auto 1fr; align-items: center; } }
+  .total-label { color: var(--muted); font-size: .9rem; }
+  .total { font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 800; color: var(--violet); line-height: 1.1; }
+  .total-note { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .legs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .leg { background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px 12px; }
+  .leg b { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+  .leg span { font-size: 1.15rem; font-weight: 700; }
+  .leg small { display: block; color: var(--muted); font-size: .75rem; }
+
+  .tabs {
+    display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 12px;
+    scrollbar-width: thin; position: sticky; top: 0; background: var(--bg); z-index: 5;
+  }
+  .tab {
+    flex: 0 0 auto; background: var(--panel); color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px;
+    font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  .tab.active { background: var(--violet); color: #1a1450; border-color: var(--violet); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .chart-box { position: relative; height: 340px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .grid .chart-box { height: 240px; }
+  .grid .card .meta { color: var(--muted); font-size: .85rem; margin: -4px 0 8px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--violet); font-weight: 700; font-size: .85rem; }
+  td.price { font-weight: 700; text-align: right; }
+  th.price { text-align: right; }
+  tr.best td { background: var(--green-bg); color: var(--green); }
+  tr.best td.price::after { content: " ✓"; }
+
+  .status { text-align: center; color: var(--muted); padding: 48px 12px; }
+  .error { color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Viaje multidestino</h1>
+  <p class="sub" id="updated">Cargando precios…</p>
+
+  <section class="summary" id="summary" hidden aria-live="polite"></section>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Tramos del viaje"></nav>
+  <main id="view"><div class="status">Cargando datos…</div></main>
+</div>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQMkAlO9eNuq4rn_N2AJoAzXJoSLqTQnch1thl50vkFpa58353_A0GqE6xVM-YcwbotOUHN6LVXA6DN/pub?gid=0&single=true&output=csv";
+const COLORS = ["#c4b5fd", "#6ee7b7", "#fcd34d", "#7dd3fc", "#f9a8d4", "#fdba74", "#a5b4fc", "#fca5a5"];
+
+let rows = [], tramos = [], charts = [], activeTab = "all";
+
+/* ---------- utilidades ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + n.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function parsePrice(v) {
+  let s = String(v ?? "").replace(/[^\d.,-]/g, "");
+  if (!s) return NaN;
+  const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+  if (lc > -1 && ld > -1) s = lc > ld ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (lc > -1) s = /,\d{1,2}$/.test(s) ? s.replace(",", ".") : s.replace(/,/g, "");
+  return parseFloat(s);
+}
+
+function parseDate(v) {
+  const s = String(v ?? "").trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const dayLabel = k => { const [y, m, d] = k.split("-"); return `${d}/${m}/${y}`; };
+
+/* ---------- carga ---------- */
+Papa.parse(CSV_URL, {
+  download: true, header: true, skipEmptyLines: true,
+  complete: res => init(res.data),
+  error: () => fail("No se pudo cargar el CSV. Revisa tu conexión o que la hoja siga publicada.")
+});
+
+function fail(msg) {
+  document.getElementById("view").innerHTML = `<div class="status error">${esc(msg)}</div>`;
+  document.getElementById("updated").textContent = "Error al cargar";
+}
+
+function init(data) {
+  rows = data.map(r => {
+    const get = k => (r[k] ?? "").toString().trim();
+    const d = parseDate(get("Fecha_Consulta"));
+    return {
+      tramo: get("Tramo"), fecha: d, dia: d ? dayKey(d) : "", vuelo: get("Vuelo"),
+      origen: get("Origen"), destino: get("Destino"), aerolinea: get("Aerolinea") || "Sin dato",
+      escalas: get("Escalas"), horas: get("Horas_Viaje"), precio: parsePrice(get("Precio"))
+    };
+  }).filter(r => r.tramo && r.fecha && !isNaN(r.precio));
+
+  if (!rows.length) return fail("El CSV no tiene filas válidas (revisa Tramo, Fecha_Consulta y Precio).");
+
+  tramos = [...new Set(rows.map(r => r.tramo))]
+    .sort((a, b) => (parseInt(a) || 99) - (parseInt(b) || 99) || a.localeCompare(b, "es"));
+
+  const last = rows.reduce((a, r) => r.fecha > a ? r.fecha : a, rows[0].fecha);
+  document.getElementById("updated").textContent = "Última consulta: " + dayLabel(dayKey(last));
+
+  renderSummary();
+  renderTabs();
+  renderView();
+}
+
+/* ---------- resumen ---------- */
+function latestBest(tramo) {
+  const rs = rows.filter(r => r.tramo === tramo);
+  const day = rs.reduce((a, r) => r.dia > a ? r.dia : a, "");
+  const best = rs.filter(r => r.dia === day).reduce((a, r) => r.precio < a.precio ? r : a);
+  return { day, best };
+}
+
+function renderSummary() {
+  const items = tramos.map(t => ({ t, ...latestBest(t) }));
+  const total = items.reduce((s, i) => s + i.best.precio, 0);
+  const el = document.getElementById("summary");
+  el.hidden = false;
+  el.innerHTML = `
+    <div>
+      <div class="total-label">Costo total estimado</div>
+      <div class="total">${money(total)}</div>
+      <div class="total-note">Suma del precio más barato de la última consulta de cada tramo (${tramos.length} tramos)</div>
+    </div>
+    <div class="legs">${items.map(i => `
+      <div class="leg"><b>${esc(i.t)}</b><span>${money(i.best.precio)}</span>
+      <small>${esc(i.best.aerolinea)} · ${dayLabel(i.day)}</small></div>`).join("")}
+    </div>`;
+}
+
+/* ---------- pestañas ---------- */
+function renderTabs() {
+  const nav = document.getElementById("tabs");
+  const names = [["all", "Todos los tramos"], ...tramos.map(t => [t, t])];
+  nav.innerHTML = names.map(([id, label]) =>
+    `<button class="tab${id === activeTab ? " active" : ""}" role="tab" aria-selected="${id === activeTab}" data-id="${esc(id)}">${esc(label)}</button>`).join("");
+  nav.querySelectorAll(".tab").forEach(b => b.onclick = () => { activeTab = b.dataset.id; renderTabs(); renderView(); });
+}
+
+/* ---------- gráficos ---------- */
+function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+
+function buildChart(canvas, tramo) {
+  const rs = rows.filter(r => r.tramo === tramo);
+  const days = [...new Set(rs.map(r => r.dia))].sort();
+  const airlines = [...new Set(rs.map(r => r.aerolinea))].sort();
+  const datasets = airlines.map((a, i) => {
+    const color = COLORS[i % COLORS.length];
+    return {
+      label: a, borderColor: color, backgroundColor: color, borderWidth: 2.5,
+      pointRadius: 3.5, tension: .25, spanGaps: true,
+      data: days.map(d => {
+        const p = rs.filter(r => r.dia === d && r.aerolinea === a).map(r => r.precio);
+        return p.length ? Math.min(...p) : null;
+      })
+    };
+  });
+  charts.push(new Chart(canvas, {
+    type: "line",
+    data: { labels: days.map(dayLabel), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "nearest", intersect: false },
+      plugins: {
+        legend: { labels: { color: "#dfe5ff", boxWidth: 12, usePointStyle: true } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${money(c.parsed.y)}` } }
+      },
+      scales: {
+        x: { ticks: { color: "#a9b4d6", maxRotation: 45 }, grid: { color: "rgba(255,255,255,.06)" } },
+        y: { ticks: { color: "#a9b4d6", callback: v => "$" + v }, grid: { color: "rgba(255,255,255,.06)" },
+             title: { display: true, text: "Precio (USD)", color: "#a9b4d6" } }
+      }
+    }
+  }));
+}
+
+/* ---------- vistas ---------- */
+function renderView() {
+  destroyCharts();
+  const view = document.getElementById("view");
+
+  if (activeTab === "all") {
+    view.innerHTML = `<div class="grid">${tramos.map((t, i) => {
+      const { best } = latestBest(t);
+      return `<div class="card"><h2>${esc(t)}</h2>
+        <p class="meta">Más barato hoy: ${money(best.precio)} · ${esc(best.aerolinea)}</p>
+        <div class="chart-box"><canvas id="c${i}"></canvas></div></div>`;
+    }).join("")}</div>`;
+    tramos.forEach((t, i) => buildChart(document.getElementById("c" + i), t));
+    return;
+  }
+
+  const rs = rows.filter(r => r.tramo === activeTab).sort((a, b) => b.fecha - a.fecha || a.precio - b.precio);
+  const min = Math.min(...rs.map(r => r.precio));
+  view.innerHTML = `
+    <div class="card"><h2>${esc(activeTab)}: evolución del precio</h2>
+      <div class="chart-box"><canvas id="single"></canvas></div></div>
+    <div class="card table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Fecha consulta</th><th>Vuelo</th><th>Aerolínea</th><th>Escalas</th><th>Horas de viaje</th><th class="price">Precio</th></tr></thead>
+        <tbody>${rs.map(r => `
+          <tr class="${r.precio === min ? "best" : ""}">
+            <td>${dayLabel(r.dia)}</td><td>${esc(r.vuelo)}</td><td>${esc(r.aerolinea)}</td>
+            <td>${esc(r.escalas)}</td><td>${esc(r.horas)}</td><td class="price">${money(r.precio)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+  buildChart(document.getElementById("single"), activeTab);
+}
+</script>
+</body>
+</html>
