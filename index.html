@@ -11,22 +11,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root {
-    --bg: #0b1530;
-    --panel: #13204a;
-    --panel-2: #192859;
-    --line: #2a3a70;
-    --text: #ffffff;
-    --muted: #a9b4d6;
-    --violet: #c4b5fd;
-    --violet-strong: #8b7cf6;
-    --green-bg: rgba(52, 211, 153, .18);
-    --green: #6ee7b7;
+    --bg: #0b1530; --panel: #13204a; --panel-2: #192859; --line: #2a3a70;
+    --text: #ffffff; --muted: #a9b4d6; --violet: #c4b5fd;
+    --green-bg: rgba(52, 211, 153, .18); --green: #6ee7b7;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    line-height: 1.5;
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
   }
   .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 56px; }
   h1 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0 0 4px; font-weight: 800; letter-spacing: -.01em; }
@@ -40,25 +32,44 @@
   @media (min-width: 800px) { .summary { grid-template-columns: auto 1fr; align-items: center; } }
   .total-label { color: var(--muted); font-size: .9rem; }
   .total { font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 800; color: var(--violet); line-height: 1.1; }
-  .total-note { color: var(--muted); font-size: .85rem; margin-top: 4px; }
-  .legs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-  .leg { background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px 12px; }
+  .total-note { color: var(--muted); font-size: .85rem; margin-top: 4px; max-width: 34ch; }
+  .legs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .leg { background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: block; }
+  .leg input { float: right; accent-color: #8b7cf6; margin: 2px 0 0 8px; }
   .leg b { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
   .leg span { font-size: 1.15rem; font-weight: 700; }
   .leg small { display: block; color: var(--muted); font-size: .75rem; }
+  .leg.off { opacity: .45; }
+  .leg.off span { text-decoration: line-through; }
 
   .tabs {
     display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 12px;
     scrollbar-width: thin; position: sticky; top: 0; background: var(--bg); z-index: 5;
   }
+  :root { --base: #3b82f6; --opt-a: #10b981; --opt-b: #f59e0b; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: .85rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
   .tab {
+    --c: var(--line);
+    display: inline-flex; align-items: center; gap: 8px;
     flex: 0 0 auto; background: var(--panel); color: var(--muted);
-    border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px;
+    border: 2px solid var(--c); border-radius: 999px; padding: 8px 16px;
     font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; white-space: nowrap;
   }
   .tab:hover { color: var(--text); }
   .tab:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
-  .tab.active { background: var(--violet); color: #1a1450; border-color: var(--violet); }
+  .tab i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+  .tab.active { background: var(--c); color: #0b1530; }
+  .tab.active i { background: #0b1530; }
+  .tab[data-g="all"].active { background: var(--violet); border-color: var(--violet); }
+  .tab[data-g="all"] { --c: var(--violet); }
+  .tab[data-g="base"] { --c: var(--base); }
+  .tab[data-g="a"] { --c: var(--opt-a); }
+  .tab[data-g="b"] { --c: var(--opt-b); }
+  .card[data-g="base"] { border-top: 3px solid var(--base); }
+  .card[data-g="a"] { border-top: 3px solid var(--opt-a); }
+  .card[data-g="b"] { border-top: 3px solid var(--opt-b); }
 
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
   .card h2 { font-size: 1.05rem; margin: 0 0 10px; }
@@ -69,7 +80,7 @@
   .grid .card .meta { color: var(--muted); font-size: .85rem; margin: -4px 0 8px; }
 
   .table-wrap { overflow-x: auto; margin-top: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 820px; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { color: var(--violet); font-weight: 700; font-size: .85rem; }
   td.price { font-weight: 700; text-align: right; }
@@ -79,55 +90,124 @@
 
   .status { text-align: center; color: var(--muted); padding: 48px 12px; }
   .error { color: #fca5a5; }
+  .note { color: var(--muted); font-size: .8rem; margin-top: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Viaje multidestino</h1>
   <p class="sub" id="updated">Cargando precios…</p>
-
   <section class="summary" id="summary" hidden aria-live="polite"></section>
+  <div class="legend" aria-label="Leyenda de colores">
+    <span><i style="background:var(--base)"></i>Azul = Ruta base</span>
+    <span><i style="background:var(--opt-a)"></i>Verde = Opción 1 (Silao-Vancouver)</span>
+    <span><i style="background:var(--opt-b)"></i>Naranja = Opción 2 (Silao-México-Vancouver)</span>
+  </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Tramos del viaje"></nav>
   <main id="view"><div class="status">Cargando datos…</div></main>
+  <p class="note" id="note"></p>
 </div>
 
 <script>
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQMkAlO9eNuq4rn_N2AJoAzXJoSLqTQnch1thl50vkFpa58353_A0GqE6xVM-YcwbotOUHN6LVXA6DN/pub?gid=0&single=true&output=csv";
 const COLORS = ["#c4b5fd", "#6ee7b7", "#fcd34d", "#7dd3fc", "#f9a8d4", "#fdba74", "#a5b4fc", "#fca5a5"];
 
-let rows = [], tramos = [], charts = [], activeTab = "all";
+const PALETTES = {
+  base: ["#3b82f6", "#93c5fd", "#1d4ed8", "#60a5fa", "#bfdbfe"],
+  a:    ["#10b981", "#6ee7b7", "#047857", "#34d399", "#a7f3d0"],
+  b:    ["#f59e0b", "#fcd34d", "#b45309", "#fbbf24", "#fde68a"]
+};
+const DASHES = [[], [6, 4], [2, 3], [10, 4, 2, 4], []];
+const POINTS = ["circle", "triangle", "rect", "rectRot", "star"];
+function groupOf(t) {
+  const m = String(t).trim().match(/^(\d+)\.(\d+)/);
+  if (m && m[1] === "3") return m[2] === "1" ? "a" : "b";
+  return "base";
+}
 
-/* ---------- utilidades ---------- */
+let rows = [], tramos = [], charts = [], activeTab = "all", excluded = new Set();
+
+/* ================= Utilidades de limpieza ================= */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "$" + n.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function parsePrice(v) {
-  let s = String(v ?? "").replace(/[^\d.,-]/g, "");
-  if (!s) return NaN;
-  const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
-  if (lc > -1 && ld > -1) s = lc > ld ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  else if (lc > -1) s = /,\d{1,2}$/.test(s) ? s.replace(",", ".") : s.replace(/,/g, "");
-  return parseFloat(s);
+// Quita saltos de línea y espacios extra. Con joinBroken, repara palabras cortadas
+// a mitad ("Vancou\nver" -> "Vancouver") sin romper "1.\nQuito" -> "1. Quito".
+function cleanText(v, joinBroken = false) {
+  let s = String(v ?? "").replace(/\ufeff/g, "").replace(/\r/g, "");
+  if (joinBroken) s = s.replace(/([A-Za-zÀ-ÿ])[ \t]*\n[ \t]*(?=[a-zà-ÿ])/g, "$1");
+  return s.replace(/\s+/g, " ").trim();
 }
 
+// "Horas de viaje", "Horas_Viaje", "Aerolínea" -> claves normalizadas
+const normKey = h => String(h ?? "").replace(/\ufeff/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+function parsePrice(v) {
+  let s = String(v ?? "").replace(/\s/g, "").replace(/[^\d.,-]/g, "");
+  if (!/\d/.test(s)) return NaN;
+  const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+  if (lc > -1 && ld > -1) {
+    s = lc > ld ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else if (lc > -1) {
+    s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+  } else if (ld > -1 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, "");
+  }
+  const n = parseFloat(s);
+  return isFinite(n) ? n : NaN;
+}
+
+const MESES = { ene:0, jan:0, feb:1, mar:2, abr:3, apr:3, may:4, jun:5, jul:6, ago:7, aug:7, sep:8, set:8, oct:9, nov:10, dic:11, dec:11 };
 function parseDate(v) {
-  const s = String(v ?? "").trim();
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  const s = cleanText(v).toLowerCase();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[ t,]+(\d{1,2}):(\d{2}))?/);
   if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
-  if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})(?:[ t,]+(\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+  m = s.match(/^(\d{1,2})[ \-\/]+([a-záéíóú]{3})[a-záéíóú]*\.?[ \-\/,]+(\d{2,4})/);
+  if (m && MESES[m[2].slice(0, 3)] !== undefined)
+    return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], MESES[m[2].slice(0, 3)], +m[1]);
   const d = new Date(s);
   return isNaN(d) ? null : d;
 }
 const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dayLabel = k => { const [y, m, d] = k.split("-"); return `${d}/${m}/${y}`; };
 
-/* ---------- carga ---------- */
-Papa.parse(CSV_URL, {
-  download: true, header: true, skipEmptyLines: true,
-  complete: res => init(res.data),
-  error: () => fail("No se pudo cargar el CSV. Revisa tu conexión o que la hoja siga publicada.")
-});
+// Orden natural: 1, 2, 3, 3.1, 3.2, 4, 10 ... y luego alfabético
+function naturalTramoSort(a, b) {
+  const key = s => { const m = s.match(/^(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : [Infinity]; };
+  const ka = key(a), kb = key(b);
+  for (let i = 0; i < Math.max(ka.length, kb.length); i++) {
+    if (ka[i] === undefined) return -1;
+    if (kb[i] === undefined) return 1;
+    if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+  }
+  return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
+}
+
+/* ================= Carga robusta ================= */
+const PARSE_OPTS = { header: true, skipEmptyLines: "greedy", transformHeader: normKey };
+
+async function loadCSV() {
+  const url = CSV_URL + "&_=" + Date.now();           // evita caché antigua
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("La respuesta no es un CSV (¿hoja no publicada?)");
+    return Papa.parse(text, PARSE_OPTS).data;
+  } catch (e1) {
+    return new Promise((resolve, reject) => {           // segundo intento: descarga de PapaParse
+      Papa.parse(url, { ...PARSE_OPTS, download: true,
+        complete: r => resolve(r.data),
+        error: e2 => reject(new Error((e1 && e1.message) || (e2 && e2.message) || "sin conexión")) });
+    });
+  }
+}
+
+loadCSV().then(init).catch(e => fail("No se pudo cargar el CSV: " + e.message));
 
 function fail(msg) {
   document.getElementById("view").innerHTML = `<div class="status error">${esc(msg)}</div>`;
@@ -135,30 +215,36 @@ function fail(msg) {
 }
 
 function init(data) {
-  rows = data.map(r => {
-    const get = k => (r[k] ?? "").toString().trim();
-    const d = parseDate(get("Fecha_Consulta"));
-    return {
-      tramo: get("Tramo"), fecha: d, dia: d ? dayKey(d) : "", vuelo: get("Vuelo"),
-      origen: get("Origen"), destino: get("Destino"), aerolinea: get("Aerolinea") || "Sin dato",
-      escalas: get("Escalas"), horas: get("Horas_Viaje"), precio: parsePrice(get("Precio"))
-    };
-  }).filter(r => r.tramo && r.fecha && !isNaN(r.precio));
+  let skipped = 0;
+  rows = [];
+  data.forEach(r => {
+    const tramo = cleanText(r.tramo, true);
+    const precio = parsePrice(r.precio);
+    const fecha = parseDate(r.fecha_consulta);
+    if (!tramo || isNaN(precio) || !fecha) { skipped++; return; }
+    rows.push({
+      tramo, fecha, dia: dayKey(fecha),
+      vuelo: cleanText(r.vuelo),
+      origen: cleanText(r.origen, true), destino: cleanText(r.destino, true),
+      aerolinea: cleanText(r.aerolinea) || "Sin dato",
+      escalas: cleanText(r.escalas),
+      horas: cleanText(r.horas_de_viaje ?? r.horas_viaje),
+      precio
+    });
+  });
 
-  if (!rows.length) return fail("El CSV no tiene filas válidas (revisa Tramo, Fecha_Consulta y Precio).");
+  if (!rows.length) return fail("No se encontraron filas válidas. Revisa que existan las columnas Tramo, Fecha_Consulta y Precio en la fila 1.");
 
-  tramos = [...new Set(rows.map(r => r.tramo))]
-    .sort((a, b) => (parseInt(a) || 99) - (parseInt(b) || 99) || a.localeCompare(b, "es"));
-
+  tramos = [...new Set(rows.map(r => r.tramo))].sort(naturalTramoSort);
   const last = rows.reduce((a, r) => r.fecha > a ? r.fecha : a, rows[0].fecha);
   document.getElementById("updated").textContent = "Última consulta: " + dayLabel(dayKey(last));
+  document.getElementById("note").textContent =
+    `${rows.length} registros cargados` + (skipped ? ` · ${skipped} filas vacías o incompletas ignoradas` : "");
 
-  renderSummary();
-  renderTabs();
-  renderView();
+  renderSummary(); renderTabs(); renderView();
 }
 
-/* ---------- resumen ---------- */
+/* ================= Resumen ================= */
 function latestBest(tramo) {
   const rs = rows.filter(r => r.tramo === tramo);
   const day = rs.reduce((a, r) => r.dia > a ? r.dia : a, "");
@@ -168,42 +254,53 @@ function latestBest(tramo) {
 
 function renderSummary() {
   const items = tramos.map(t => ({ t, ...latestBest(t) }));
-  const total = items.reduce((s, i) => s + i.best.precio, 0);
+  const included = items.filter(i => !excluded.has(i.t));
+  const total = included.reduce((s, i) => s + i.best.precio, 0);
   const el = document.getElementById("summary");
   el.hidden = false;
   el.innerHTML = `
     <div>
       <div class="total-label">Costo total estimado</div>
       <div class="total">${money(total)}</div>
-      <div class="total-note">Suma del precio más barato de la última consulta de cada tramo (${tramos.length} tramos)</div>
+      <div class="total-note">Precio más barato de la última consulta de ${included.length} de ${items.length} tramos. Desmarca un tramo si es una alternativa.</div>
     </div>
-    <div class="legs">${items.map(i => `
-      <div class="leg"><b>${esc(i.t)}</b><span>${money(i.best.precio)}</span>
-      <small>${esc(i.best.aerolinea)} · ${dayLabel(i.day)}</small></div>`).join("")}
+    <div class="legs">${items.map((i, k) => `
+      <label class="leg${excluded.has(i.t) ? " off" : ""}">
+        <input type="checkbox" data-k="${k}" ${excluded.has(i.t) ? "" : "checked"}>
+        <b>${esc(i.t)}</b><span>${money(i.best.precio)}</span>
+        <small>${esc(i.best.aerolinea)} · ${dayLabel(i.day)}</small>
+      </label>`).join("")}
     </div>`;
+  el.querySelectorAll("input").forEach(cb => cb.onchange = () => {
+    const t = items[+cb.dataset.k].t;
+    cb.checked ? excluded.delete(t) : excluded.add(t);
+    renderSummary();
+  });
 }
 
-/* ---------- pestañas ---------- */
+/* ================= Pestañas ================= */
 function renderTabs() {
   const nav = document.getElementById("tabs");
   const names = [["all", "Todos los tramos"], ...tramos.map(t => [t, t])];
   nav.innerHTML = names.map(([id, label]) =>
-    `<button class="tab${id === activeTab ? " active" : ""}" role="tab" aria-selected="${id === activeTab}" data-id="${esc(id)}">${esc(label)}</button>`).join("");
+    `<button class="tab${id === activeTab ? " active" : ""}" role="tab" aria-selected="${id === activeTab}" data-id="${esc(id)}" data-g="${id === "all" ? "all" : groupOf(id)}"><i></i>${esc(label)}</button>`).join("");
   nav.querySelectorAll(".tab").forEach(b => b.onclick = () => { activeTab = b.dataset.id; renderTabs(); renderView(); });
 }
 
-/* ---------- gráficos ---------- */
+/* ================= Gráficos ================= */
 function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
 
 function buildChart(canvas, tramo) {
   const rs = rows.filter(r => r.tramo === tramo);
   const days = [...new Set(rs.map(r => r.dia))].sort();
-  const airlines = [...new Set(rs.map(r => r.aerolinea))].sort();
+  const airlines = [...new Set(rs.map(r => r.aerolinea))].sort((a, b) => a.localeCompare(b, "es"));
+  const pal = PALETTES[groupOf(tramo)];
   const datasets = airlines.map((a, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = pal[i % pal.length];
     return {
       label: a, borderColor: color, backgroundColor: color, borderWidth: 2.5,
-      pointRadius: 3.5, tension: .25, spanGaps: true,
+      borderDash: DASHES[i % DASHES.length], pointStyle: POINTS[i % POINTS.length],
+      pointRadius: 4, tension: .25, spanGaps: true,
       data: days.map(d => {
         const p = rs.filter(r => r.dia === d && r.aerolinea === a).map(r => r.precio);
         return p.length ? Math.min(...p) : null;
@@ -229,7 +326,7 @@ function buildChart(canvas, tramo) {
   }));
 }
 
-/* ---------- vistas ---------- */
+/* ================= Vistas ================= */
 function renderView() {
   destroyCharts();
   const view = document.getElementById("view");
@@ -237,8 +334,8 @@ function renderView() {
   if (activeTab === "all") {
     view.innerHTML = `<div class="grid">${tramos.map((t, i) => {
       const { best } = latestBest(t);
-      return `<div class="card"><h2>${esc(t)}</h2>
-        <p class="meta">Más barato hoy: ${money(best.precio)} · ${esc(best.aerolinea)}</p>
+      return `<div class="card" data-g="${groupOf(t)}"><h2>${esc(t)}</h2>
+        <p class="meta">Más barato en la última consulta: ${money(best.precio)} · ${esc(best.aerolinea)}</p>
         <div class="chart-box"><canvas id="c${i}"></canvas></div></div>`;
     }).join("")}</div>`;
     tramos.forEach((t, i) => buildChart(document.getElementById("c" + i), t));
@@ -248,15 +345,16 @@ function renderView() {
   const rs = rows.filter(r => r.tramo === activeTab).sort((a, b) => b.fecha - a.fecha || a.precio - b.precio);
   const min = Math.min(...rs.map(r => r.precio));
   view.innerHTML = `
-    <div class="card"><h2>${esc(activeTab)}: evolución del precio</h2>
+    <div class="card" data-g="${groupOf(activeTab)}"><h2>${esc(activeTab)}: evolución del precio</h2>
       <div class="chart-box"><canvas id="single"></canvas></div></div>
     <div class="card table-wrap" style="margin-top:16px">
       <table>
-        <thead><tr><th>Fecha consulta</th><th>Vuelo</th><th>Aerolínea</th><th>Escalas</th><th>Horas de viaje</th><th class="price">Precio</th></tr></thead>
+        <thead><tr><th>Fecha_Consulta</th><th>Fecha de vuelo</th><th>Origen</th><th>Destino</th><th>Aerolínea</th><th>Escalas</th><th>Horas de viaje</th><th class="price">Precio</th></tr></thead>
         <tbody>${rs.map(r => `
           <tr class="${r.precio === min ? "best" : ""}">
-            <td>${dayLabel(r.dia)}</td><td>${esc(r.vuelo)}</td><td>${esc(r.aerolinea)}</td>
-            <td>${esc(r.escalas)}</td><td>${esc(r.horas)}</td><td class="price">${money(r.precio)}</td>
+            <td>${dayLabel(r.dia)}</td><td>${esc(r.vuelo)}</td><td>${esc(r.origen)}</td><td>${esc(r.destino)}</td>
+            <td>${esc(r.aerolinea)}</td><td>${esc(r.escalas)}</td><td>${esc(r.horas)}</td>
+            <td class="price">${money(r.precio)}</td>
           </tr>`).join("")}
         </tbody>
       </table>
